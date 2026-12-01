@@ -2,6 +2,25 @@
 
 Since 1.0.2 the Python and JavaScript halves version separately on the patch level and agree on major.minor - see `Development.md`. Entries say which half they belong to.
 
+## Python v1.2.1 (unreleased)
+
+**An MCP server for agents**
+
+- **`python -m ocp_viewer_core.mcp`**: an MCP server an agent CLI starts over stdio (e.g. `claude mcp add ocp-viewer -- <python> -m ocp_viewer_core.mcp`), with tools for the viewer the user is looking at, in VS Code or the standalone viewer: `get_selection` (what the user selected and last double-clicked), `highlight` (marks in the agent's own colour), `select`, `clear_selection`, `get_view` (the user's camera and its screen directions, for "the top left edge"), `set_view` / `restore_view` (camera by preset or by position, target and zoom, analysis tool, shape filter, visibility, clipping, tab), `render` (exactly the user's view without the hover highlight, or a camera of its own that does not move the user's: a preset view or any direction, optionally framing given faces, edges or objects (`fit`) and zoomed; at most 1280 px on the long side by default and 2576 on request), `scene` (the objects, their visibility and their face and edge counts), `measure` (properties of faces, edges and objects and the distance between two, from the viewer's mesh: exact types, values exact for planes and lines and within the tessellation tolerance otherwise) and `list_viewers`. It finds the viewer for every call, and with several viewers open it says so instead of asking. Exact B-rep measurements stay with the agent's own code.
+- **`guide()` and `guide(topic)`**: the rules and step-by-step patterns for working with the user through the viewer (acting on what the user marked, letting the user answer by selecting, exact versus mesh measurement, the user's view, models and indices), as a tool, because not every client puts server instructions in front of the model.
+- **`edge_ids`, `face_ids`, `vertex_ids`** in `ocp_viewer_core.selectors`: the viewer's indices of given build123d or CadQuery shapes, the inverse of `select_edges`, `select_faces` and `select_vertices`. They follow the viewer's numbering also where build123d's `edges()` differs (degenerated edges of cones and spheres). An agent uses them to highlight what a selector selects.
+- **Install with the `mcp` extra**: `pip install 'ocp-viewer-core[mcp]'` (`mcp>=2.3,<3`). Nothing else in the core imports the server.
+- **For hosts**: `ocp_viewer_core.mcp.server.serve(viewer, tools)` serves a `Viewer` whose transport offers `connect(port)` and `viewers()`, as `ocp_viewer_core.mcp.comms.AgentComms` does, plus tools of the host's own.
+- **The agent's capture takes `direction`, `fit`, `zoom` and the view `"current"`** (`_agent_capture`, used by the MCP server only), and `_agent_measure` asks the viewer for measurements; they need JavaScript 1.2.1 and three-cad-viewer 5.2.2. The key `agent_measure` joins the agent's keys in `keys.py`.
+
+## JavaScript v1.2.1 (unreleased)
+
+- **Requires three-cad-viewer 5.2.2**: the peer range is `>=5.2.2 <5.3.0` (was `>=5.2.0 <5.3.0`).
+- **The agent's capture passes `direction`, `fit` and `zoom` to three-cad-viewer 5.2.2**, and a capture with only a `direction` is a capture, not a plain screenshot. With three-cad-viewer 5.2.2 a capture also aims at the model's centre, not at a camera target a kept camera carried over from the previous model, and `view: "current"` captures the user's view.
+- **The action `agentMeasure`** measures from three-cad-viewer's mesh backend: `properties` of paths, the `distance` between two, the face and edge `counts` of objects. The answer is in the status under `last_action.values.agentMeasure`, beside `unknown_paths`.
+- **`model_seq` in the status** counts the models the page has shown, so an agent can tell that a selection, a pick or a view it saved belongs to an earlier model, also after a re-run that keeps every name.
+- Nothing else on the page changes: the capture options and `agentMeasure` are reached only by the agent's messages; `model_seq` is one more key in every status, which hosts pass on as they pass the others.
+
 ## JavaScript v1.2.0 (2026-11-20)
 
 **three-cad-viewer 5.2**

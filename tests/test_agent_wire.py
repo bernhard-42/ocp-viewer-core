@@ -15,6 +15,7 @@ AGENT_KEYS = {
     "agent_highlight": "agentHighlight",
     "selection": "selection",
     "clear_selection": "clearSelection",
+    "agent_measure": "agentMeasure",
 }
 
 
@@ -81,6 +82,26 @@ def test_agent_clear_selection(viewer, comms):
     assert comms.sent == [{"type": "ui", "config": {"clearSelection": True}}]
 
 
+def test_agent_measure(viewer, comms):
+    viewer._agent_measure(
+        properties=("/box/faces/faces_1",),
+        distance=["/box/faces/faces_1", "/box/edges/edges_2"],
+        counts=["/box"],
+    )
+    assert comms.sent == [
+        {
+            "type": "ui",
+            "config": {
+                "agentMeasure": {
+                    "properties": ["/box/faces/faces_1"],
+                    "distance": ["/box/faces/faces_1", "/box/edges/edges_2"],
+                    "counts": ["/box"],
+                }
+            },
+        }
+    ]
+
+
 def test_agent_capture_sends_the_view(viewer, comms, tmp_path):
     target = tmp_path / "front.png"
     viewer._agent_capture(str(target), "front", ortho=True, clip=True, polling=False)
@@ -92,9 +113,43 @@ def test_agent_capture_sends_the_view(viewer, comms, tmp_path):
 def test_agent_capture_defaults(viewer, comms, tmp_path):
     target = tmp_path / "iso.png"
     viewer._agent_capture(str(target), "iso", polling=False)
+    # clip only when asked: three-cad-viewer's default is no clipping for a
+    # preset and the user's clipping for "current"
+    assert comms.commands == [{"type": "screenshot", "filename": str(target), "view": "iso"}]
+
+
+def test_agent_capture_current_leaves_clipping_to_the_viewer(viewer, comms, tmp_path):
+    target = tmp_path / "current.png"
+    viewer._agent_capture(str(target), "current", polling=False)
+    assert comms.commands == [{"type": "screenshot", "filename": str(target), "view": "current"}]
+
+
+def test_agent_capture_from_a_direction_fitting_paths(viewer, comms, tmp_path):
+    # three-cad-viewer 5.2.2: direction instead of a view, fit and zoom
+    target = tmp_path / "fit.png"
+    viewer._agent_capture(
+        str(target),
+        None,
+        polling=False,
+        direction=(1, -1, 0.5),
+        fit=("/box/faces/faces_3",),
+        zoom=2,
+    )
     assert comms.commands == [
-        {"type": "screenshot", "filename": str(target), "view": "iso", "clip": False}
+        {
+            "type": "screenshot",
+            "filename": str(target),
+            "direction": [1, -1, 0.5],
+            "fit": ["/box/faces/faces_3"],
+            "zoom": 2,
+        }
     ]
+
+
+def test_agent_capture_needs_a_view_or_a_direction(viewer, comms, tmp_path):
+    with pytest.raises(ValueError, match="direction"):
+        viewer._agent_capture(str(tmp_path / "x.png"), None, polling=False)
+    assert comms.commands == []
 
 
 def test_agent_capture_refuses_an_unknown_view(viewer, comms, tmp_path):

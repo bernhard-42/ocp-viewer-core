@@ -56,6 +56,11 @@ dependencies = [
 
 [project.optional-dependencies]
 cli = ["questionary>=2.1,<3.0"]
+# The agent's MCP server, `python -m ocp_viewer_core.mcp`, and nothing else:
+# only `ocp_viewer_core/mcp/server.py` imports it (`__main__.py` through it), and
+# nothing in the core imports that package. Capped below 3: the server is built on the
+# 2.x API (`mcp.server.mcpserver.MCPServer`), which a major version may change.
+mcp = ["mcp>=2.3,<3"]
 dev = ["build", "bump-my-version", "black", "pytest", "twine"]
 
 [project.urls]

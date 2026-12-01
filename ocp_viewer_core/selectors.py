@@ -27,12 +27,15 @@ from ocp_tessellate.ocp_utils import (
 )
 
 __all__ = [
+    "edge_ids",
+    "face_ids",
     "select_edge",
     "select_edges",
     "select_face",
     "select_faces",
     "select_vertex",
     "select_vertices",
+    "vertex_ids",
 ]
 
 
@@ -184,3 +187,63 @@ def select_face(obj, index):
     elif len(faces) > 1:
         print("Found more than one face, returning the first")
     return faces[0]
+
+
+# ----------------------------------------------------------- the other way round
+#
+# `select_edges(obj, ids)` turns the viewer's indices into shapes; these turn
+# shapes into the viewer's indices. Both index the same ocp-tessellate lists,
+# which are what numbers the viewer's components, so the mapping is exact - also
+# where build123d's own `edges()` differs, as it drops degenerated edges (the
+# apex of a cone, the poles of a sphere). What an agent uses to show in the
+# viewer what a selector selects: `edge_ids(part, part.edges().filter_by(...))`
+# gives the indices for `/<object>/edges/edges_<i>`.
+
+
+def _topods(obj):
+    """The OCCT shape of a build123d or CadQuery object, a builder included."""
+    if is_build123d(obj) or is_build123d_shape(obj):
+        for attr in ("part", "sketch", "line"):
+            if hasattr(obj, attr):
+                obj = getattr(obj, attr)
+                break
+        return obj.wrapped
+    if is_cadquery(obj) or is_cadquery_sketch(obj):
+        if len(obj.vals()) > 1:
+            raise ValueError("CadQuery objects can only have 1 value in vals()")
+        return obj.val().wrapped
+    if hasattr(obj, "wrapped"):
+        return obj.wrapped
+    raise ValueError(f"Wrong obj {type(obj)}")
+
+
+def _ids(obj, shapes, getter, kind):
+    """The positions of `shapes` in `getter(obj)`, in the order they are given."""
+    if hasattr(shapes, "wrapped"):
+        shapes = [shapes]
+    objects = list(getter(_topods(obj)))
+    ids = []
+    for position, shape in enumerate(shapes):
+        wrapped = shape.wrapped if hasattr(shape, "wrapped") else shape
+        index = next((i for i, o in enumerate(objects) if o.IsSame(wrapped)), None)
+        if index is None:
+            raise ValueError(
+                f"The shape at position {position} is none of this object's {kind}"
+            )
+        ids.append(index)
+    return ids
+
+
+def edge_ids(obj, edges):
+    """The viewer's indices of `edges` (one edge or several) of `obj`."""
+    return _ids(obj, edges, get_edges, "edges")
+
+
+def face_ids(obj, faces):
+    """The viewer's indices of `faces` (one face or several) of `obj`."""
+    return _ids(obj, faces, get_faces, "faces")
+
+
+def vertex_ids(obj, vertices):
+    """The viewer's indices of `vertices` (one vertex or several) of `obj`."""
+    return _ids(obj, vertices, get_vertices, "vertices")

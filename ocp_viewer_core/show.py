@@ -2202,13 +2202,13 @@ class Viewer(Generic[H]):
 
     # ======================== the agent's wire ======================== #
     #
-    # Private, for the agent tools only (agent mode exists only in build123d
-    # Studio). They send what the JavaScript half of 1.2.0 already understands -
-    # the page's ACTION_KEYS and a screenshot with a view - so that the tools
-    # built on them can follow as Python patches (`plans/python-wire-1.2.md`).
-    # Each sends one config block through the same path as `set_viewer_config`;
-    # the page answers in its status, `last_action` (seq, unknown_paths, error)
-    # and `last_capture`.
+    # Private, for the agent tools only: the MCP server in `mcp/`, and Studio's.
+    # They send what the JavaScript half understands - the page's ACTION_KEYS and
+    # a screenshot with a view (1.2.0), the measurement action and a capture's
+    # direction, fit, zoom and "current" view (1.2.1) - so that the tools built on
+    # them come as Python patches. Each sends one config block through the same
+    # path as `set_viewer_config`; the page answers in its status, `last_action`
+    # (seq, unknown_paths, values, error) and `last_capture`.
 
     def _send_agent_config(self, config, port):
         self.config.session.begin({"port": port})
@@ -2233,30 +2233,67 @@ class Viewer(Generic[H]):
         """Clear the user's selection; the agent's marks stay."""
         self._send_agent_config({"clear_selection": True}, port)
 
+    def _agent_measure(self, properties=None, distance=None, counts=None, port=None):
+        """Measure from the viewer's mesh (JavaScript 1.2.1, three-cad-viewer 5.2.2).
+
+        `properties` of each path, the `distance` between two paths, the face
+        and edge `counts` of object paths. The answer is in the status:
+        `last_action.values.agentMeasure`, paths that name nothing in
+        `last_action.unknown_paths.agentMeasure`.
+        """
+        value = {}
+        if properties is not None:
+            value["properties"] = list(properties)
+        if distance is not None:
+            value["distance"] = list(distance)
+        if counts is not None:
+            value["counts"] = list(counts)
+        self._send_agent_config({"agent_measure": value}, port)
+
     def _agent_capture(
         self,
         filename,
         view,
         ortho=None,
-        clip=False,
+        clip=None,
         port=None,
         polling=True,
         timeout_s=2,
+        *,
+        direction=None,
+        fit=None,
+        zoom=None,
     ):
-        """Capture a preset view with a camera of its own, into `filename`.
+        """Capture a view with a camera of its own, into `filename`.
 
-        The user's camera stays as it is. `ortho` None keeps the user's
-        projection; `clip` False shows the model unclipped. The camera used and
-        whether parts are displaced come back in the screenshot reply and in the
-        status as `last_capture`. `save_screenshot` deliberately has no view
-        (decision 15 of the requirements).
+        The user's camera stays as it is. `view` is a preset, "current" (a copy
+        of the user's camera, three-cad-viewer 5.2.2), or None with a
+        `direction` (a vector from the target towards the camera). `fit` frames
+        the given component or object paths, `zoom` multiplies the zoom;
+        direction, fit, zoom and "current" need three-cad-viewer 5.2.2. `ortho`
+        None keeps the user's projection. `clip` None leaves it to the viewer:
+        unclipped for a preset or a direction, clipped as the user sees it for
+        "current"; True or False decides. The camera used and whether
+        parts are displaced come back in the screenshot reply and in the status
+        as `last_capture`. `save_screenshot` deliberately has no view (decision
+        15 of the requirements).
         """
-        if view not in _CAPTURE_VIEWS:
+        if direction is None and view not in (*_CAPTURE_VIEWS, "current"):
             raise ValueError(
                 f"view={view!r} is not valid. Use one of "
-                f"{', '.join(repr(v) for v in _CAPTURE_VIEWS)}"
+                f"{', '.join(repr(v) for v in _CAPTURE_VIEWS)}, 'current', or give a direction"
             )
-        extra = {"view": view, "clip": clip}
+        extra = {}
+        if clip is not None:
+            extra["clip"] = clip
+        if direction is None:
+            extra["view"] = view
+        else:
+            extra["direction"] = list(direction)
+        if fit is not None:
+            extra["fit"] = list(fit)
+        if zoom is not None:
+            extra["zoom"] = zoom
         if ortho is not None:
             extra["ortho"] = ortho
         self._screenshot(filename, extra, port, polling, False, timeout_s)

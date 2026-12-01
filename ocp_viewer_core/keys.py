@@ -212,14 +212,16 @@ CAMERA = {
 
 # The agent's actions on a live viewer (three-cad-viewer 5.2, the page's
 # ACTION_KEYS): marks by path, a selection by path, clearing the user's
-# selection. Named here so that the wire is complete in Python 1.2.0 and the
-# agent tools can follow as patches. Sent only by `Viewer`'s underscore methods,
-# never by user API: no parameter of `set_viewer_config` (not in SETTABLE) and
-# no configuration (in NOT_CONFIG).
+# selection, and since JavaScript 1.2.1 measurements from the viewer's mesh.
+# Named here so that the wire is complete in Python and the agent tools can
+# follow as patches. Sent only by `Viewer`'s underscore methods, never by
+# user API: no parameter of `set_viewer_config` (not in SETTABLE) and no
+# configuration (in NOT_CONFIG).
 AGENT = {
     "agent_highlight": "agentHighlight",
     "selection": "selection",
     "clear_selection": "clearSelection",
+    "agent_measure": "agentMeasure",
 }
 
 ALL = merge(
