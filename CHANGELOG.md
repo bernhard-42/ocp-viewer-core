@@ -2,7 +2,7 @@
 
 Since 1.0.2 the Python and JavaScript halves version separately on the patch level and agree on major.minor - see `Development.md`. Entries say which half they belong to.
 
-## Python v1.2.1 (unreleased)
+## Python v1.3.0 (2026-12-01)
 
 **An MCP server for agents**
 
@@ -11,11 +11,12 @@ Since 1.0.2 the Python and JavaScript halves version separately on the patch lev
 - **`edge_ids`, `face_ids`, `vertex_ids`** in `ocp_viewer_core.selectors`: the viewer's indices of given build123d or CadQuery shapes, the inverse of `select_edges`, `select_faces` and `select_vertices`. They follow the viewer's numbering also where build123d's `edges()` differs (degenerated edges of cones and spheres). An agent uses them to highlight what a selector selects.
 - **Install with the `mcp` extra**: `pip install 'ocp-viewer-core[mcp]'` (`mcp>=2.3,<3`). Nothing else in the core imports the server.
 - **For hosts**: `ocp_viewer_core.mcp.server.serve(viewer, tools)` serves a `Viewer` whose transport offers `connect(port)` and `viewers()`, as `ocp_viewer_core.mcp.comms.AgentComms` does, plus tools of the host's own.
-- **The agent's capture takes `direction`, `fit`, `zoom` and the view `"current"`** (`_agent_capture`, used by the MCP server only), and `_agent_measure` asks the viewer for measurements; they need JavaScript 1.2.1 and three-cad-viewer 5.2.2. The key `agent_measure` joins the agent's keys in `keys.py`.
+- **The agent's capture takes `direction`, `fit`, `zoom` and the view `"current"`** (`_agent_capture`, used by the MCP server only), and `_agent_measure` asks the viewer for measurements; they need JavaScript 1.3.0 and three-cad-viewer 5.2.2. The key `agent_measure` joins the agent's keys in `keys.py`.
+- **A minor release, because the MCP server is a feature**: major.minor is the contract between the halves (`Development.md`), so Python 1.3 goes with JavaScript 1.3, and a viewer takes it with a release that requires 1.3. For a viewer nothing else changes: the new methods are the agent's private ones and the inverse helpers.
 
-## JavaScript v1.2.1 (unreleased)
+## JavaScript v1.3.0 (2026-12-01)
 
-- **Requires three-cad-viewer 5.2.2**: the peer range is `>=5.2.2 <5.3.0` (was `>=5.2.0 <5.3.0`).
+- **Requires three-cad-viewer 5.2.2**: the peer range is `>=5.2.2 <5.3.0` (was `>=5.2.0 <5.3.0`). The minor follows the Python half, because major.minor is the contract between the halves (`Development.md`).
 - **The agent's capture passes `direction`, `fit` and `zoom` to three-cad-viewer 5.2.2**, and a capture with only a `direction` is a capture, not a plain screenshot. With three-cad-viewer 5.2.2 a capture also aims at the model's centre, not at a camera target a kept camera carried over from the previous model, and `view: "current"` captures the user's view.
 - **The action `agentMeasure`** measures from three-cad-viewer's mesh backend: `properties` of paths, the `distance` between two, the face and edge `counts` of objects. The answer is in the status under `last_action.values.agentMeasure`, beside `unknown_paths`.
 - **`model_seq` in the status** counts the models the page has shown, so an agent can tell that a selection, a pick or a view it saved belongs to an earlier model, also after a re-run that keeps every name.

@@ -2205,7 +2205,7 @@ class Viewer(Generic[H]):
     # Private, for the agent tools only: the MCP server in `mcp/`, and Studio's.
     # They send what the JavaScript half understands - the page's ACTION_KEYS and
     # a screenshot with a view (1.2.0), the measurement action and a capture's
-    # direction, fit, zoom and "current" view (1.2.1) - so that the tools built on
+    # direction, fit, zoom and "current" view (1.3.0) - so that the tools built on
     # them come as Python patches. Each sends one config block through the same
     # path as `set_viewer_config`; the page answers in its status, `last_action`
     # (seq, unknown_paths, values, error) and `last_capture`.
@@ -2234,7 +2234,7 @@ class Viewer(Generic[H]):
         self._send_agent_config({"clear_selection": True}, port)
 
     def _agent_measure(self, properties=None, distance=None, counts=None, port=None):
-        """Measure from the viewer's mesh (JavaScript 1.2.1, three-cad-viewer 5.2.2).
+        """Measure from the viewer's mesh (JavaScript 1.3.0, three-cad-viewer 5.2.2).
 
         `properties` of each path, the `distance` between two paths, the face
         and edge `counts` of object paths. The answer is in the status:

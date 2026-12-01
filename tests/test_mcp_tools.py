@@ -289,7 +289,7 @@ def test_a_token_is_used_once(comms, tools):
 
 
 def test_a_token_for_a_rerun_with_the_same_names_is_refused(comms, tools):
-    # model_seq (JavaScript 1.2.1) counts the models shown, so a re-run that
+    # model_seq (JavaScript 1.3.0) counts the models shown, so a re-run that
     # keeps every object name still counts as another model.
     comms.state.update(USER_VIEW, model_seq=4)
     token = tools.set_view(view="top")["token"]
@@ -564,7 +564,7 @@ def test_measure_needs_something_to_measure(comms, tools):
 
 def test_measure_from_a_viewer_too_old_for_it_says_so(comms, tools):
     # JavaScript 1.2.0 answers the block without values
-    with pytest.raises(AgentError, match="1.2.1"):
+    with pytest.raises(AgentError, match="1.3.0"):
         tools.measure(paths=["/Group/red_box"])
 
 

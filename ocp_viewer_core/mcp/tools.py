@@ -14,11 +14,11 @@ What the viewer reports, and where (ocp-viewer-core's page, JavaScript 1.2):
 - `selected`, `selection_seq`, `lastPick`, `pick_seq`: the user's selection
   and last double-click pick, kept in the status (`js/src/notify.js`);
 - `last_action`: the outcome of each agent action, numbered (`js/src/page.js`),
-  with `values` for an action that computes something (the measurement, 1.2.1).
+  with `values` for an action that computes something (the measurement, 1.3.0).
   It is recorded after the action arrives, so a status read straight after
   the send still shows the previous one: actions wait for the number to move;
 - `last_capture`: the camera of the last capture, or its error;
-- `model_seq` (1.2.1): the number of the model shown, to tell a stale selection
+- `model_seq` (1.3.0): the number of the model shown, to tell a stale selection
   or view token from a current one.
 """
 
@@ -189,7 +189,7 @@ def _without_values(outcome: dict) -> dict:
 def _model_of(status: dict) -> tuple:
     """What identifies the shown model: its number and its leaf paths.
 
-    `model_seq` counts the models a page has shown (JavaScript 1.2.1), so it
+    `model_seq` counts the models a page has shown (JavaScript 1.3.0), so it
     also tells a re-run that keeps every name. Older pages report none; the
     leaf paths are what is left then.
     """
@@ -267,7 +267,7 @@ class ViewerTools:
         if counts and len(objects) > 0:
             paths = [o["path"] for o in objects]
             outcome = self._act(lambda: self.viewer._agent_measure(counts=paths))
-            # A page older than JavaScript 1.2.1 answers without values.
+            # A page older than JavaScript 1.3.0 answers without values.
             found = ((outcome["values"] or {}).get("agentMeasure") or {}).get("counts") or {}
             for o in objects:
                 if o["path"] in found:
@@ -296,7 +296,7 @@ class ViewerTools:
             if outcome["error"] is not None:
                 raise AgentError(f"The viewer could not measure: {outcome['error']}")
             raise AgentError(
-                "This viewer cannot measure: it needs ocp-viewer-core JavaScript 1.2.1 "
+                "This viewer cannot measure: it needs ocp-viewer-core JavaScript 1.3.0 "
                 "with three-cad-viewer 5.2.2."
             )
         result: dict[str, Any] = {key: values[key] for key in ("properties", "distance") if key in values}

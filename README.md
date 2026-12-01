@@ -35,6 +35,7 @@ Per-host imports stay per host:
 | `ocp_viewer_core/comms.py`  | the transport a host implements, and the session that caches what it answers                        |
 | `ocp_viewer_core/logo.py`   | the splash logo as measurable geometry, for a host's measurement backend                            |
 | `ocp_viewer_core/plugins.py` | the kernel plugins of the measurement backend: the registry, their entry point, and what their bodies travel as |
+| `ocp_viewer_core/mcp/`      | the MCP server for agents, an add-on nothing else imports (see [Agents](#agents-the-mcp-server))   |
 | `js/src/logo.js`            | the splash logo as tessellated data plus its config, for the renderer                               |
 | `js/`                       | the JavaScript half, published to npm                                                               |
 | `tests/`                    | including the conformance kit                                                                       |
@@ -53,6 +54,37 @@ show(objects)
 ```
 
 What a host _persists_ between sessions is its own business and needs no key list here: it answers with values, from `Comms.workspace_config()`. Which of the viewer's reported state counts as configuration - and so survives into the next show - is `keys.CONFIG`, derived from the vocabulary, because that set is a property of three-cad-viewer's state and not of any host's settings.
+
+## Agents: the MCP server
+
+An agent CLI that runs MCP servers over stdio, Claude Code for example, can work with the user through the viewer the user is looking at, OCP CAD Viewer for VS Code or the standalone OCP Viewer, over an MCP server in this package. Jupyter CadQuery and build123d Studio are not covered yet.
+
+Install it with the `mcp` extra into the Python environment the user's scripts run in. It is part of ocp-viewer-core 1.3, so that environment needs a viewer release that requires 1.3; each viewer requires the core's major.minor it was built with.
+
+```bash
+pip install 'ocp-viewer-core[mcp]'
+```
+
+Register it once with the agent, giving that environment's Python, e.g. for Claude Code:
+
+```bash
+claude mcp add --scope user ocp-viewer -- /path/to/python -m ocp_viewer_core.mcp
+```
+
+Other agent CLIs register a stdio server the same way: the command is `<python> -m ocp_viewer_core.mcp`. The server finds the open viewer for every call (`OCP_PORT`, the viewer registry `~/.ocpvscode`, then 3939); with several viewers open it says so and the agent asks which one. `--port N` pins one viewer.
+
+The tools:
+
+- `get_selection`: what the user selected (faces, edges, vertices, solids, grouped by object) and last double-clicked, with the model it belongs to (`model_seq`)
+- `highlight`, `select`, `clear_selection`: mark components in the agent's own colour, set or clear the user's selection
+- `get_view`, `set_view`, `restore_view`: read the user's camera with its screen directions (for "the top left edge"), change camera, visibility, clipping and the active tool, and put it all back
+- `render`: an image of the user's view, or from a camera of its own (a preset, any direction, framing given components) that does not move the user's view
+- `scene`, `measure`: the objects with their face and edge counts; properties and distances from the viewer's mesh (exact types, values exact for planes and lines, within the tessellation tolerance otherwise)
+- `list_viewers`, and `guide`: the rules and step-by-step patterns for working with the user (act on what the user marked, let the user answer by selecting, exact measurement in the agent's own code)
+
+In the user's code, `select_edges(part, [3])` (and `select_faces`, `select_vertices`) from the viewer package turns viewer indices into shapes, and `edge_ids(part, shapes)` (and `face_ids`, `vertex_ids`) from `ocp_viewer_core.selectors` turns shapes into viewer indices, e.g. to highlight what a selector selects.
+
+`render` with a direction, `fit` or `zoom`, `measure`, and the face and edge counts of `scene` need a viewer built with ocp-viewer-core JavaScript 1.3.0 and three-cad-viewer 5.2.2. With an older viewer, `render` of the user's view falls back to a plain screenshot, which may show the hover highlight.
 
 ## Dependencies
 
