@@ -124,6 +124,23 @@ def _active_tool(status: dict) -> str | None:
     return None
 
 
+def _on_white(image: Image.Image) -> Image.Image:
+    """The image on a white background, without an alpha channel.
+
+    three-cad-viewer clears with alpha 0 (`viewer.ts`, `setClearColor`), so
+    outside the Studio render tab a capture's background is transparent, and how
+    a client shows transparency to a model is the client's choice: on black,
+    dark edges and dark parts disappear. White is the viewer's light theme;
+    with a dark theme the user sees the model on dark, the agent still on white.
+    """
+    if image.mode in ("RGBA", "LA") or "transparency" in image.info:
+        rgba = image.convert("RGBA")
+        white = Image.new("RGB", rgba.size, (255, 255, 255))
+        white.paste(rgba, mask=rgba.getchannel("A"))
+        return white
+    return image.convert("RGB")
+
+
 def _rotate(q: list[float], v: tuple[float, float, float]) -> list[float]:
     """`v` rotated by the quaternion `q` = [x, y, z, w] (three.js order)."""
     x, y, z, w = q
@@ -529,7 +546,7 @@ class ViewerTools:
                 image.thumbnail((max_size, max_size))
                 size = list(image.size)
                 buffer = io.BytesIO()
-                image.save(buffer, format="PNG")
+                _on_white(image).save(buffer, format="PNG")
         finally:
             os.remove(filename)
 

@@ -37,6 +37,9 @@ class ScriptedComms(Comms[None]):
         self.commands = []
         self.connected = []
         self.capture_size = capture_size
+        # what the page's canvas gives: RGB here, RGBA with a transparent
+        # background in a viewer that clears with alpha 0 (three-cad-viewer)
+        self.capture_image = None
         self.live = list(live)
         self.answer = None  # what the next agent action records, or "silent"
         self._pending = None
@@ -79,7 +82,8 @@ class ScriptedComms(Comms[None]):
     def send_command(self, data, timeit=False):
         self.commands.append(data)
         if data.get("type") == "screenshot" and self.capture_size is not None:
-            Image.new("RGB", self.capture_size, (255, 0, 0)).save(data["filename"])
+            image = self.capture_image or Image.new("RGB", self.capture_size, (255, 0, 0))
+            image.save(data["filename"])
             self.state["last_capture"] = {
                 "filename": data["filename"],
                 "camera": {"view": data.get("view"), "ortho": True},
@@ -402,6 +406,18 @@ def test_render_scales_down_to_max_size(comms, tools):
     result = tools.render("iso", max_size=1280)
     assert png_size(result["png"]) == (1280, 800)
     assert result["original_size"] == [3200, 2000]
+
+
+def test_render_puts_a_transparent_capture_on_white(comms, tools):
+    # three-cad-viewer clears with alpha 0, so the background of a capture is
+    # transparent; how a client shows that to a model is the client's choice
+    image = Image.new("RGBA", (100, 80), (0, 0, 0, 0))
+    image.paste((200, 0, 0, 255), (40, 30, 60, 50))
+    comms.capture_image = image
+    result = Image.open(io.BytesIO(tools.render("iso")["png"]))
+    assert result.mode == "RGB"
+    assert result.getpixel((0, 0)) == (255, 255, 255)
+    assert result.getpixel((50, 40)) == (200, 0, 0)
 
 
 def test_render_never_scales_up(comms, tools):
